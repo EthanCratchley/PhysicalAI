@@ -43,10 +43,10 @@ One line each; read `ARCHITECTURE.md` for how they connect.
 - **How this connects to jaw yaw** — when the gripper points straight down,
   wrist_roll's spin axis *is* the vertical axis, so rolling the wrist changes
   the jaw axis's compass heading directly: wrist_roll is the knob, jaw yaw is
-  the reading. That coincidence is what `align_wrist` exploits — and why it
-  breaks for tilted grasps, where roll and yaw stop being the same motion
-  (see Architectural debt). `shoulder_pan` also changes jaw yaw, but it swings
-  the gripper's *position* along with it, so it can't be used to aim the jaws.
+  the reading. The solver uses the same fact: with `face_yaw` set, it treats
+  yaw error as rotation about the vertical. Tilted grasps would need another
+  definition. `shoulder_pan` also changes jaw yaw, but it swings the gripper's
+  *position* along with it, so the solver has to balance the two.
 - **Pose** — where something is *and* which way it faces: position +
   orientation. The block's pose is its center plus its quaternion; a grasp
   pose is where the gripper should be and how it should point. The word also
@@ -58,8 +58,8 @@ One line each; read `ARCHITECTURE.md` for how they connect.
   block and future camera each have their own. It matters because no
   coordinate means anything until you say which frame it's in — yaw lives in
   the world frame, the jaw axis is a gripper-frame axis read out in world
-  coordinates, and bugs like the side-offset shift are frame conversions done
-  right. The camera arc is mostly frame work: a camera reports poses in *its*
+  coordinates, and the grasp-center offset is stored in the gripper frame so it
+  turns with the gripper. The camera arc is mostly frame work: a camera reports poses in *its*
   frame, and calibration is finding the transform into the robot's.
 - **DLS (damped least squares)** — the iterative IK method; local, so it can
   fail at reachable targets (hence seeded restarts).
@@ -78,7 +78,8 @@ One line each; read `ARCHITECTURE.md` for how they connect.
   fewer declines but sloppier grasps; part of the whiff error budget.
 - `GRASP_Z_OFFSET` (−0.012) — grasp depth. More negative = deeper jaws, less
   floor clearance.
-- `GRASP_SIDE_OFFSET` (0.022) — centers the block in the asymmetric jaw gap.
+- `GRASP_SIDE_OFFSET` (0.022) — distance from the gripperframe site to the
+  grasp center, along the jaw axis.
 - `HOVER_Z / CARRY_Z / DROP_Z` — waypoint heights: descend-from, travel/lift,
   release. HOVER_Z is reach-limited (vertical gripper only works low).
 - `GRIPPER_OPEN / GRIPPER_CLOSED` (1.0 / 0.3) — jaw servo targets.
@@ -98,10 +99,9 @@ One line each; read `ARCHITECTURE.md` for how they connect.
 
 ## Functions worth knowing
 
-- `ik.solve(model, seed_qpos, target, point_down)` — DLS with random restarts;
-  returns qpos + errors + converged flag. Best effort even on failure.
-- `ik.align_wrist(model, qpos, face_yaw)` — rolls the wrist so the jaw axis
-  hits a requested yaw (mod 180°) without moving the gripper.
+- `ik.solve(model, seed_qpos, target, point_down, face_yaw, grasp_center)` — DLS
+  with random restarts. `face_yaw` squares the jaws (mod 180°); `grasp_center`
+  aims the point between the jaws instead of the gripperframe site. Returns qpos + errors + converged flag. Best effort even on failure.
 - `ik.site_frame(model, qpos)` — forward kinematics: gripper position +
   rotation for given joint angles.
 - `pick_place.grasp_yaw(quat, half)` — best jaw-axis yaw for the block as it

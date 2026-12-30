@@ -80,8 +80,8 @@ GRIPPER_CLOSED = 0.3
 
 # the jaws' gap is not centered on the gripperframe site: the fixed jaw sits
 # ~2.1cm to one side (along the site z-axis) and the open moving jaw ~6.6cm to
-# the other. Shift the grasp target this far along the jaw axis so the block
-# ends up centered between the jaws instead of under the fixed jaw.
+# the other. The grasp center sits this far along the jaw axis; picks aim it
+# (not the site) at the block. Applied in the gripper's own frame by ik.tool_point.
 GRASP_SIDE_OFFSET = 0.022
 
 # --- motion timing ---

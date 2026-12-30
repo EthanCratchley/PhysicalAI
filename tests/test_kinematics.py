@@ -60,8 +60,12 @@ def test_solve_follows_block_yaw():
 def test_plan_pick_grasps_are_face_aligned():
     """Regression: jaws approached the cube up to ~20 deg corner-on at wide
     angles, causing whiffs and weak pinch grasps."""
+    # -60 deg at this radius is inside the bin, so test alignment with the bin moved away
+    sim = S()
+    sim.model = mujoco.MjModel.from_xml_path("menagerie/robotstudio_so101/pick_scene.xml")
+    sim.model.body("bin").pos[:] = [-1, -1, 0]
     for a in (-60, -30, 30, 60):
-        hover, grasp, carry, drop, ok, why = pp.plan_pick(SIM, polar(0.23, a))
+        hover, grasp, carry, drop, ok, why = pp.plan_pick(sim, polar(0.23, a))
         assert ok, f"declined at angle {a}: {why}"
         assert jaw_face_offset(grasp.qpos) < 0.06, f"misaligned at angle {a}"
 
@@ -137,3 +141,21 @@ def test_inner_touch_poses_collide():
         touch = ik.solve(MODEL, above.qpos, [xy[0], xy[1], cfg.NUDGE_Z], point_down=False)
         hits += checks.pose_collides(MODEL, touch.qpos)
     assert hits >= 1, "no inner touch pose flagged, but the sim probe showed jamming"
+
+
+def test_plan_pick_centers_block_between_jaws():
+    """The jaws are asymmetric: aiming the gripperframe site at the block leaves
+    it under the fixed jaw, GRASP_SIDE_OFFSET off center, for any block yaw."""
+    for a, yaw in [(-45, 0.0), (0, 0.6), (30, np.pi / 2)]:
+        p = polar(0.2, a)
+        _, grasp, _, _, ok, why = pp.plan_pick(SIM, p, yaw)
+        assert ok, why
+        center, _ = ik.site_frame(MODEL, grasp.qpos, grasp_center=True)
+        assert np.linalg.norm(center - (p + [0, 0, cfg.GRASP_Z_OFFSET])) <= cfg.IK_POS_TOL
+
+
+def test_grasp_center_is_offset_along_jaw_axis_in_gripper_frame():
+    q = np.array([0.4, -0.3, 0.5, 0.6, 1.1])
+    site, R = ik.site_frame(MODEL, q)
+    center, _ = ik.site_frame(MODEL, q, grasp_center=True)
+    assert np.allclose(R.T @ (center - site), [0, 0, cfg.GRASP_SIDE_OFFSET])

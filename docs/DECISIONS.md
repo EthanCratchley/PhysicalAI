@@ -63,3 +63,13 @@ Format: decision / why / when to revisit.
     returns a pose that satisfies position, pointing and yaw together, so nothing
     downstream can undo it. *Revisit:* tilted grasps need a different yaw
     definition, since this one is measured about the vertical.
+
+16. **The grasp-center offset is applied in code, not as a site in the model.**
+    The robot's `so101.xml` is third-party and untracked (see 11), so a site added
+    there vanishes on the next fetch — which is how part of the first attempt was
+    left behind. *Revisit:* if the robot model is ever forked and tracked.
+
+17. **Nudges aim the gripper tip, picks aim the grasp center.** They touch the
+    block with different parts of the gripper. The lost first attempt's logs show
+    declines falling from 30 to 6 in the run where the offset first disappeared
+    from config, which fits touches having been re-aimed too.

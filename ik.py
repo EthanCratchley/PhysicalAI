@@ -6,7 +6,7 @@ gripper) to find a small joint change that shrinks the error, apply it, repeat.
 The damping keeps the step sane near singularities, where the plain
 least-squares solution blows up.
 
-For a top-down grasp we solve for 3D position of the gripperframe site, the
+For a top-down grasp we solve for 3D position of the grasp center, the
 site's x-axis (the direction the gripper points) straight down, and optionally
 the yaw of the jaw axis (site z) so the jaws close square on a block face. The
 arm bends in one vertical plane, so pointing down costs a single degree of
@@ -32,14 +32,21 @@ class IKResult:
     converged: bool
 
 
-def site_frame(model, arm_qpos):
-    """Forward kinematics: where is the gripperframe site (pos, rotation) for
+def tool_point(pos, R, grasp_center):
+    """The point IK aims: the gripperframe site itself, or the grasp center
+    between the asymmetric jaws, a fixed offset along the jaw axis (site z)."""
+    return pos + cfg.GRASP_SIDE_OFFSET * R[:, 2] if grasp_center else pos.copy()
+
+
+def site_frame(model, arm_qpos, grasp_center=False):
+    """Forward kinematics: where is the tool point (pos, rotation) for
     these arm angles? Purely kinematic, on a scratch MjData."""
     d = mujoco.MjData(model)
     d.qpos[[model.joint(n).qposadr[0] for n in ARM_JOINTS]] = arm_qpos
     mujoco.mj_forward(model, d)
     site = model.site("gripperframe").id
-    return d.site_xpos[site].copy(), d.site_xmat[site].reshape(3, 3).copy()
+    R = d.site_xmat[site].reshape(3, 3).copy()
+    return tool_point(d.site_xpos[site], R, grasp_center), R
 
 
 def yaw_error(R, face_yaw):
@@ -48,8 +55,9 @@ def yaw_error(R, face_yaw):
     return (np.arctan2(R[1, 2], R[0, 2]) - face_yaw + np.pi / 2) % np.pi - np.pi / 2
 
 
-def solve(model, start_qpos, target_pos, point_down=True, face_yaw=None):
-    """Solve for the arm pose putting gripperframe at target_pos.
+def solve(model, start_qpos, target_pos, point_down=True, face_yaw=None, grasp_center=False):
+    """Solve for the arm pose putting the tool point at target_pos: gripperframe,
+    or with grasp_center=True the point midway between the jaws.
 
     DLS is a local method and a single seed can get stuck in a local minimum
     at a perfectly reachable target, so a failed solve is retried from a few
@@ -63,13 +71,13 @@ def solve(model, start_qpos, target_pos, point_down=True, face_yaw=None):
     face_yaw (only with point_down) also squares the jaw axis to that yaw,
     mod 180 deg. None leaves the roll wherever the descent puts it.
     """
-    best = _solve_once(model, start_qpos, target_pos, point_down, face_yaw)
+    best = _solve_once(model, start_qpos, target_pos, point_down, face_yaw, grasp_center)
     if best.converged:
         return best
     lo, hi = model.jnt_range[[model.joint(n).id for n in ARM_JOINTS]].T
     rng = np.random.default_rng(0)  # fixed seeds: same target, same answer
     for _ in range(cfg.IK_RESTARTS):
-        res = _solve_once(model, rng.uniform(lo, hi), target_pos, point_down, face_yaw)
+        res = _solve_once(model, rng.uniform(lo, hi), target_pos, point_down, face_yaw, grasp_center)
         if res.converged:
             return res
         if res.pos_err < best.pos_err:
@@ -77,7 +85,7 @@ def solve(model, start_qpos, target_pos, point_down=True, face_yaw=None):
     return best
 
 
-def _solve_once(model, start_qpos, target_pos, point_down, face_yaw):
+def _solve_once(model, start_qpos, target_pos, point_down, face_yaw, grasp_center):
     """One DLS descent from a single seed. Runs on a scratch MjData,
     never touches the live sim."""
     site = model.site("gripperframe").id
@@ -93,8 +101,9 @@ def _solve_once(model, start_qpos, target_pos, point_down, face_yaw):
 
     for _ in range(cfg.IK_MAX_ITERS):
         mujoco.mj_forward(model, d)
-        e_pos = target_pos - d.site_xpos[site]
         R = d.site_xmat[site].reshape(3, 3)
+        tool = tool_point(d.site_xpos[site], R, grasp_center)
+        e_pos = target_pos - tool
         xaxis = R[:, 0]
         # rotation that would swing xaxis toward DOWN: axis = xaxis x DOWN, magnitude = sin(angle)
         e_ori = np.cross(xaxis, DOWN) if point_down else np.zeros(3)
@@ -108,7 +117,7 @@ def _solve_once(model, start_qpos, target_pos, point_down, face_yaw):
         if np.linalg.norm(e_pos) < cfg.IK_POS_TOL and np.linalg.norm(e_ori[:2]) < cfg.IK_ORI_TOL and yaw_ok:
             return IKResult(d.qpos[adr].copy(), np.linalg.norm(e_pos), np.linalg.norm(e_ori), True)
 
-        mujoco.mj_jacSite(model, d, jacp, jacr, site)
+        mujoco.mj_jac(model, d, jacp, jacr, tool, model.site_bodyid[site])
         if point_down:
             J = np.vstack([jacp[:, dof], cfg.IK_ORI_WEIGHT * jacr[:, dof]])
             err = np.concatenate([e_pos, cfg.IK_ORI_WEIGHT * e_ori])

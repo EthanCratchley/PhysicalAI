@@ -162,6 +162,14 @@ Plus, same phase:
   yaw error goes there and no extra row is needed. **Result:** neutral, as a
   cleanup should be — 1000 episodes per mode: full 84.2% → 83.9%, feasible
   94.6% → 94.6%.
+- **Grasp center moved into the gripper's frame.** Planning used to shift every
+  target sideways in world coordinates, with a throwaway solve just to learn
+  which way. IK now aims the point between the jaws directly; nudges still aim
+  the gripper tip. **Result:** full 82.6%, feasible 93.6% — within noise (about
+  ±1.2 / ±0.8 points standard error), with one fewer solve per plan.
+- **Broke (a test):** the alignment test's block at -60° sat inside the bin, and
+  only passed because the old aim happened to miss the walls. **Fix:** the test
+  moves the bin away.
 
 ## Score progression (full stress distribution, /100 unless noted)
 

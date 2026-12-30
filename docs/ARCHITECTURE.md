@@ -7,7 +7,7 @@ How the pieces fit. Five source files, one scene, one log folder.
 ```
 pick_scene.xml   the world: SO-101 arm, block (4x4x6cm), bin, overhead camera
 config.py        every tunable number; code reads it, you edit it
-ik.py            inverse kinematics: solve / align_wrist / site_frame
+ik.py            inverse kinematics: solve / site_frame
 checks.py        judgment calls: pre_check, success_check, pose_collides
 pick_place.py    everything else: Sim wrapper, strategy, episode loop, main
 tests/           pure-function tests + kinematic regression tests
@@ -60,33 +60,25 @@ today it's one line of arithmetic; see "Perception and faults".)
 
 ## Zoom: planning a pick (pick_place.plan_pick)
 
-Planning is all IK — six solves and three wrist alignments before the arm
-ever moves:
+Planning is four IK solves before the arm ever moves:
 
 ```mermaid
 flowchart TD
     in["inputs: where the robot thinks the block is,<br>and which way the jaws should face (across its narrow side)"]
-    in --> nom["run IK once at the block<br>a throwaway solve — just to find out which way<br>the gripper ends up facing at that spot"]
-    nom --> aw["spin the wrist (align_wrist)<br>so the jaws will close across the block's narrow side"]
-    aw --> shift["shift the target sideways a little (GRASP_SIDE_OFFSET)<br>one jaw is fixed and one moves, so the block<br>needs to sit off-center to end up between them"]
-    shift --> hv["run IK for the hover spot (right above the grasp),<br>seeded from the previous answer — a nearby<br>answer is the best starting guess"]
-    hv --> gr["run IK for the grasp itself,<br>seeded from the hover answer"]
-    gr --> re["re-align the wrist roll (align_wrist again)<br>each IK run drifts it off the face yaw (known debt:<br>yaw belongs inside the solver)"]
-    re --> cd["run IK for the carry height and the drop over the bin<br>gripper allowed to tilt — it can't point<br>straight down that high up"]
+    in --> gr["run IK for the grasp<br>the point between the jaws goes to the block,<br>gripper pointing down, jaws square to the block"]
+    gr --> hv["run IK for the hover spot (right above the grasp),<br>seeded from the grasp answer — a nearby<br>answer is the best starting guess"]
+    hv --> cd["run IK for the carry height and the drop over the bin<br>gripper allowed to tilt — it can't point<br>straight down that high up"]
     cd --> pc["pre_check judges the grasp + hover answers<br>its verdict travels with the waypoints"]
 ```
 
-**A fragility to remember (the screwdriver condition).** The wrist-alignment
-steps only work while the gripper points straight down: wrist_roll then spins
-the jaws about the vertical axis like twisting a vertical screwdriver — the
-tip stays put, so the solved position survives the twist. Tilt the gripper
-and that stops being true: twisting would swing the gripper through space,
-entangling orientation with position. Two steps of this diagram depend on
-that coincidence (`align_wrist` and the re-align pass), and both break the
-day we allow tilted grasps — e.g. for tall objects, which hover height
-already forces toward tilting. The cure for both, plus the throwaway solve,
-is in IDEAS.md → Architectural debt (yaw inside the solver; grasp-center
-offset into the model).
+**Two aiming points.** Picks aim the *grasp center*, midway between the
+asymmetric jaws (`grasp_center=True`). Nudges aim the `gripperframe` site
+itself, because closed jaws push with the tip, not with the gap. The offset
+between them lives in the gripper's own frame (`ik.tool_point`), so it turns
+with the gripper.
+
+**Still assumes vertical grasps.** Yaw is measured about the vertical axis, so
+tilted grasps (e.g. for tall objects) would need a different definition.
 
 ## Zoom: one IK solve (ik.solve)
 
