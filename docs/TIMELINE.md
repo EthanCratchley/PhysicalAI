@@ -170,6 +170,12 @@ Plus, same phase:
 - **Broke (a test):** the alignment test's block at -60° sat inside the bin, and
   only passed because the old aim happened to miss the walls. **Fix:** the test
   moves the bin away.
+- **Accepted solves are polished.** `solve` used to return the first answer
+  inside the 15mm tolerance. The tolerance now only decides feasibility, and the
+  descent continues while it helps. **Signal:** measured grasp-center error
+  averaged 10.6mm. **Result:** 0.06mm, same planning time. Scores stayed flat
+  (full 83.7%, feasible 94.1%): in sim the jaws were forgiving enough to hide
+  it. Grip depth was re-swept (-6 to -15mm) and left at -12mm; no value stood out.
 
 ## Score progression (full stress distribution, /100 unless noted)
 

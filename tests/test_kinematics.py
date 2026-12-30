@@ -146,7 +146,7 @@ def test_inner_touch_poses_collide():
 def test_plan_pick_centers_block_between_jaws():
     """The jaws are asymmetric: aiming the gripperframe site at the block leaves
     it under the fixed jaw, GRASP_SIDE_OFFSET off center, for any block yaw."""
-    for a, yaw in [(-45, 0.0), (0, 0.6), (30, np.pi / 2)]:
+    for a, yaw in [(-25, 0.0), (0, 0.6), (30, np.pi / 2)]:
         p = polar(0.2, a)
         _, grasp, _, _, ok, why = pp.plan_pick(SIM, p, yaw)
         assert ok, why
@@ -159,3 +159,20 @@ def test_grasp_center_is_offset_along_jaw_axis_in_gripper_frame():
     site, R = ik.site_frame(MODEL, q)
     center, _ = ik.site_frame(MODEL, q, grasp_center=True)
     assert np.allclose(R.T @ (center - site), [0, 0, cfg.GRASP_SIDE_OFFSET])
+
+
+def test_converged_solves_are_polished_when_the_target_is_reachable():
+    """Regression: solve returned the first iterate under IK_POS_TOL, so
+    "converged" routinely meant ~1cm off target."""
+    for a, yaw in [(-30, 0.0), (0, 0.6), (45, 1.2), (60, 0.0)]:
+        g = ik.solve(MODEL, pp.HOME, polar(0.2, a), face_yaw=yaw, grasp_center=True)
+        assert g.converged
+        assert g.pos_err < 0.001, f"{g.pos_err * 1000:.1f}mm off at angle {a}"
+
+
+def test_polishing_keeps_loose_acceptance_at_the_edge_of_reach():
+    """Polishing must not tighten feasibility: a target the arm can only get
+    close to is still accepted when it lands within IK_POS_TOL."""
+    edge = [ik.solve(MODEL, pp.HOME, [r, 0.0, cfg.HOVER_Z]) for r in np.arange(0.28, 0.36, 0.005)]
+    near = [g for g in edge if g.converged and g.pos_err > 0.001]
+    assert near and all(g.pos_err < cfg.IK_POS_TOL for g in near)

@@ -74,8 +74,10 @@ One line each; read `ARCHITECTURE.md` for how they connect.
 
 - `REACH_MIN / REACH_MAX` (0.12 / 0.30) — pre-check's reach annulus. Evidence
   says MAX is conservative; widening it trades declines for attempts.
-- `IK_POS_TOL` (0.015) — how far off a "converged" IK solution may be. Looser =
-  fewer declines but sloppier grasps; part of the whiff error budget.
+- `IK_POS_TOL` (0.015) — how far off an IK solution may be and still be accepted.
+  Only decides feasibility: accepted solves are then polished.
+- `IK_POLISH_STOP / IK_POLISH_MIN_GAIN` (0.0001 / 0.01) — when polishing ends:
+  error is tiny, or an iteration barely helps.
 - `GRASP_Z_OFFSET` (−0.012) — grasp depth. More negative = deeper jaws, less
   floor clearance.
 - `GRASP_SIDE_OFFSET` (0.022) — distance from the gripperframe site to the

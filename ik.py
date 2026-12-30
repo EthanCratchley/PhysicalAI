@@ -99,6 +99,7 @@ def _solve_once(model, start_qpos, target_pos, point_down, face_yaw, grasp_cente
     jacp = np.zeros((3, model.nv))
     jacr = np.zeros((3, model.nv))
 
+    best, best_err = None, np.inf
     for _ in range(cfg.IK_MAX_ITERS):
         mujoco.mj_forward(model, d)
         R = d.site_xmat[site].reshape(3, 3)
@@ -115,7 +116,15 @@ def _solve_once(model, start_qpos, target_pos, point_down, face_yaw, grasp_cente
             yaw_ok = abs(e_ori[2]) < cfg.IK_YAW_TOL
 
         if np.linalg.norm(e_pos) < cfg.IK_POS_TOL and np.linalg.norm(e_ori[:2]) < cfg.IK_ORI_TOL and yaw_ok:
-            return IKResult(d.qpos[adr].copy(), np.linalg.norm(e_pos), np.linalg.norm(e_ori), True)
+            # good enough to accept, but keep descending while it still pays:
+            # stopping here would leave the gripper up to IK_POS_TOL off target
+            total = np.linalg.norm(e_pos) + cfg.IK_ORI_WEIGHT * np.linalg.norm(e_ori)
+            if total > best_err * (1 - cfg.IK_POLISH_MIN_GAIN):
+                return best
+            best_err = total
+            best = IKResult(d.qpos[adr].copy(), np.linalg.norm(e_pos), np.linalg.norm(e_ori), True)
+            if total < cfg.IK_POLISH_STOP:
+                return best
 
         mujoco.mj_jac(model, d, jacp, jacr, tool, model.site_bodyid[site])
         if point_down:
@@ -128,4 +137,6 @@ def _solve_once(model, start_qpos, target_pos, point_down, face_yaw, grasp_cente
         dq = J.T @ np.linalg.solve(J @ J.T + cfg.IK_DAMPING**2 * np.eye(len(err)), err)
         d.qpos[adr] = np.clip(d.qpos[adr] + dq, lo, hi)
 
+    if best:
+        return best
     return IKResult(d.qpos[adr].copy(), np.linalg.norm(e_pos), np.linalg.norm(e_ori), False)

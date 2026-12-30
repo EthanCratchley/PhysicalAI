@@ -10,15 +10,6 @@ holds until conditions change, then resurfaces as a "new" bug somewhere else.
 These will matter more in the perception / real-hardware arc, where error
 budgets tighten.
 
-- **One IK tolerance serves two jobs, and the solver stops early.** `IK_POS_TOL`
-  was loosened 5→15mm in week one to kill false declines — a feasibility fix
-  applied to an execution knob. Because `solve` returns at the first iterate
-  under tolerance, "converged" routinely means ~9mm off, which resurfaced later
-  as the shallow-grip problem (gripper settling high) and part of the residual
-  whiffs; `GRASP_Z_OFFSET = -0.012` partly compensates for it rather than fixing
-  it. Fix: loose tolerance for the pre-check question, then polish to the
-  solver's best before commanding the arm.
-
 - **Reachability constants are hand-set when they could be derived.**
   `REACH_MIN/MAX`, band edges, and `NUDGE_ANGLE_CLAMP` are magic numbers; the
   clamp was hand-tightened to dodge the shoulder_pan limit after nudges aimed

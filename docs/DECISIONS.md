@@ -73,3 +73,8 @@ Format: decision / why / when to revisit.
     block with different parts of the gripper. The lost first attempt's logs show
     declines falling from 30 to 6 in the run where the offset first disappeared
     from config, which fits touches having been re-aimed too.
+
+18. **Loose tolerance to accept, tight descent to execute.** "Can the arm get
+    there?" and "where should it go?" are different questions, so `IK_POS_TOL`
+    answers only the first. Kept despite a flat score, because it returns 1cm of
+    error budget that camera noise will need.

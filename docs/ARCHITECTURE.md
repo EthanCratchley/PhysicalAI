@@ -99,7 +99,9 @@ flowchart TD
         jac --> step["damped least-squares step: small joint changes<br>that shrink the error (damping keeps the<br>step from blowing up near singularities)"]
         step --> apply["move the joints that much,<br>staying inside their limits"] --> fk
     end
-    tol -- "yes — the first answer that's good enough wins,<br>it never polishes further (the IK_POS_TOL debt)" --> done["converged<br>return these joint angles"]
+    tol -- "yes — acceptable; keep refining" --> gain{"still improving, and error<br>above IK_POLISH_STOP?"}
+    gain -- yes --> jac
+    gain -- no --> done["converged<br>return the best joint angles found"]
     tol -. "ran out of iterations:<br>this descent is stuck" .-> fail["descent failed"]
     fail -- "restarts left (≤ IK_RESTARTS)" --> seed
     fail -- "out of restarts" --> best["return the best attempt anyway, converged = false<br>plan_touch uses these near-misses"]
