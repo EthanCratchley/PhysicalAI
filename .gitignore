@@ -12,3 +12,6 @@ menagerie/robotstudio_so101/*
 !menagerie/robotstudio_so101/pick_scene.xml
 
 .DS_Store
+
+# Local notes, not published
+docs/
