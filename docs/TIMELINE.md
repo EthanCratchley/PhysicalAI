@@ -150,6 +150,19 @@ Plus, same phase:
 - **Tooling:** `--replay-failures` (replay a log's failures without hand-copying
   seeds), `--feasible` (winnable-spawns-only runs).
 
+## Phase 8 — IK refactor, rebuilt (Dec 30)
+
+- **Broke (process):** a first version of this refactor (Nov 15) was never
+  committed and was lost when the repo was re-cloned on Nov 16. **Signal:** probe
+  scripts and run logs referenced settings that no tracked file contained.
+  **Fix:** rebuilt on a branch, one committed and benchmarked step at a time.
+- **Yaw moved into the solver.** `align_wrist` corrected the roll after every
+  solve and only worked while the gripper pointed straight down. `solve` now
+  takes `face_yaw`; the pointing error never uses its vertical component, so the
+  yaw error goes there and no extra row is needed. **Result:** neutral, as a
+  cleanup should be — 1000 episodes per mode: full 84.2% → 83.9%, feasible
+  94.6% → 94.6%.
+
 ## Score progression (full stress distribution, /100 unless noted)
 
 | when | score | what changed |

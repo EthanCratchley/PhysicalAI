@@ -55,6 +55,7 @@ REACH_MAX = 0.30              # targets farther than this are beyond the arm
 # --- inverse kinematics (damped least squares) ---
 IK_POS_TOL = 0.015            # accept solution when gripper is within this of target (m)
 IK_ORI_TOL = 0.08             # and pointing error is below this (rad, ~5 deg)
+IK_YAW_TOL = 0.05             # and, when a jaw yaw is requested, the jaws are this square to it (rad, ~3 deg)
 IK_DAMPING = 0.1              # lambda: higher = more stable near singularities, slower convergence
 IK_MAX_ITERS = 300
 IK_RESTARTS = 5               # extra random-seed attempts when a solve fails (DLS local minima)

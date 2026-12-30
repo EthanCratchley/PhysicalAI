@@ -1,4 +1,4 @@
-"""Tests for the three grasp-quality fixes: wrist alignment, IK restarts,
+"""Tests for the three grasp-quality fixes: jaw yaw, IK restarts,
 and collision-aware feasibility."""
 
 import mujoco
@@ -41,21 +41,20 @@ def test_close_range_ik_converges():
         assert hover.converged, f"hover fails at angle {a}"
 
 
-def test_align_wrist_squares_jaws_without_moving_gripper():
+def test_solve_squares_jaws_and_still_hits_position():
     p = polar(0.2, -60)
-    g = ik.solve(MODEL, pp.HOME, p)
-    q = ik.align_wrist(MODEL, g.qpos)
-    assert jaw_face_offset(q) < 0.05
-    pos0, _ = ik.site_frame(MODEL, g.qpos)
-    pos1, _ = ik.site_frame(MODEL, q)
-    assert np.linalg.norm(pos1 - pos0) < 0.01
+    g = ik.solve(MODEL, pp.HOME, p, face_yaw=0.0)
+    assert g.converged
+    assert jaw_face_offset(g.qpos) < 0.06
+    pos, R = ik.site_frame(MODEL, g.qpos)
+    assert np.linalg.norm(pos - p) <= cfg.IK_POS_TOL
+    assert np.linalg.norm(np.cross(R[:, 0], ik.DOWN)) <= cfg.IK_ORI_TOL
 
 
-def test_align_wrist_follows_block_yaw():
-    p = polar(0.2, 30)
-    g = ik.solve(MODEL, pp.HOME, p)
-    q = ik.align_wrist(MODEL, g.qpos, face_yaw=np.radians(30))
-    assert jaw_face_offset(q, face_yaw=np.radians(30)) < 0.05
+def test_solve_follows_block_yaw():
+    g = ik.solve(MODEL, pp.HOME, polar(0.2, 30), face_yaw=np.radians(30))
+    assert g.converged
+    assert jaw_face_offset(g.qpos, face_yaw=np.radians(30)) < 0.05
 
 
 def test_plan_pick_grasps_are_face_aligned():
@@ -86,18 +85,24 @@ def test_grasp_yaw_tipped_block_targets_narrow_dimension():
     assert abs((np.degrees(yaw) + 90) % 180 - 90) < 1
 
 
-def test_align_wrist_distinguishes_opposite_axes():
-    """Alignment must hit the requested axis (mod 180), not any face (mod 90)."""
+def test_solve_yaw_distinguishes_perpendicular_axes():
+    """The solver must hit the requested axis (mod 180), not any face (mod 90)."""
     p = polar(0.2, 20)
-    g = ik.solve(MODEL, pp.HOME, p)
-    q0 = ik.align_wrist(MODEL, g.qpos, face_yaw=0.0)
-    q90 = ik.align_wrist(MODEL, g.qpos, face_yaw=np.pi / 2)
-    def yaw(q):
-        _, R = ik.site_frame(MODEL, q)
-        return np.arctan2(R[1, 2], R[0, 2])
-    off0 = abs((yaw(q0) + np.pi / 2) % np.pi - np.pi / 2)
-    off90 = abs((yaw(q90) - np.pi / 2 + np.pi / 2) % np.pi - np.pi / 2)
-    assert off0 < 0.06 and off90 < 0.06
+    for want in (0.0, np.pi / 2):
+        g = ik.solve(MODEL, pp.HOME, p, face_yaw=want)
+        _, R = ik.site_frame(MODEL, g.qpos)
+        assert g.converged
+        assert abs(ik.yaw_error(R, want)) < 0.06
+
+
+def test_yaw_error_is_signed_and_wraps_at_180():
+    def frame(yaw):
+        R = np.zeros((3, 3))
+        R[:2, 2] = [np.cos(yaw), np.sin(yaw)]
+        return R
+    assert np.isclose(ik.yaw_error(frame(0.3), 0.1), 0.2)
+    assert np.isclose(ik.yaw_error(frame(0.1), 0.3), -0.2)
+    assert np.isclose(ik.yaw_error(frame(0.3 + np.pi), 0.1), 0.2)
 
 
 def test_home_pose_is_collision_free():

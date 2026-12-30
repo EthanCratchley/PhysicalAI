@@ -58,3 +58,8 @@ Format: decision / why / when to revisit.
 
 14. **Docs live in the repo.** Timeline, failure modes, architecture, glossary,
     decisions, ideas — versioned next to the code they describe.
+
+15. **Jaw yaw is a solver constraint, not a correction afterwards.** One solve
+    returns a pose that satisfies position, pointing and yaw together, so nothing
+    downstream can undo it. *Revisit:* tilted grasps need a different yaw
+    definition, since this one is measured about the vertical.

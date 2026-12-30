@@ -287,14 +287,13 @@ class Sim:
 def plan_pick(sim, target, face_yaw=0.0):
     """IK for the full pick sequence at a perceived position, plus the
     pre-check's verdict on it. face_yaw is the desired jaw-axis yaw (from
-    grasp_yaw): grasp and hover wrists are rolled so the jaws close across
-    the block's narrowest horizontal dimension."""
+    grasp_yaw): grasp and hover are solved so the jaws close across the
+    block's narrowest horizontal dimension."""
     # first solve at the block center just to learn the gripper's orientation
     # there, then shift the target along the jaw-separation axis (site z) so
     # the block sits centered in the jaw gap instead of under the fixed jaw
-    nominal = ik.solve(sim.model, HOME, target + [0, 0, cfg.GRASP_Z_OFFSET])
-    aligned = ik.align_wrist(sim.model, nominal.qpos, face_yaw)
-    _, R = ik.site_frame(sim.model, aligned)
+    nominal = ik.solve(sim.model, HOME, target + [0, 0, cfg.GRASP_Z_OFFSET], face_yaw=face_yaw)
+    _, R = ik.site_frame(sim.model, nominal.qpos)
     jaw_axis = R[:, 2] * [1, 1, 0]  # horizontal part only
     jaw_axis /= np.linalg.norm(jaw_axis)
     shift = cfg.GRASP_SIDE_OFFSET * jaw_axis
@@ -302,11 +301,8 @@ def plan_pick(sim, target, face_yaw=0.0):
     grasp_pos = target + [0, 0, cfg.GRASP_Z_OFFSET] - shift
     # seed each solve from the nearby solution we already have — DLS is a local
     # method, and a good starting guess is the difference between converging or not
-    hover = ik.solve(sim.model, aligned, [grasp_pos[0], grasp_pos[1], cfg.HOVER_Z])
-    grasp = ik.solve(sim.model, hover.qpos, grasp_pos)
-    # the solves can drift the roll again; square the jaws on the final poses
-    hover.qpos = ik.align_wrist(sim.model, hover.qpos, face_yaw)
-    grasp.qpos = ik.align_wrist(sim.model, grasp.qpos, face_yaw)
+    hover = ik.solve(sim.model, nominal.qpos, [grasp_pos[0], grasp_pos[1], cfg.HOVER_Z], face_yaw=face_yaw)
+    grasp = ik.solve(sim.model, hover.qpos, grasp_pos, face_yaw=face_yaw)
     bin_pos = sim.model.body("bin").pos
     carry = ik.solve(sim.model, hover.qpos, [grasp_pos[0], grasp_pos[1], cfg.CARRY_Z], point_down=False)
     drop = ik.solve(sim.model, HOME, [bin_pos[0], bin_pos[1], cfg.DROP_Z], point_down=False)

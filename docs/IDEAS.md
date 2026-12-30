@@ -7,16 +7,8 @@ Deferred ideas with the evidence that motivated them. Pull one out when it's tim
 Band-aids that were reasonable in the moment but patch around a cause instead of
 fixing it. The pattern to watch: each one already cost us once, quietly — a patch
 holds until conditions change, then resurfaces as a "new" bug somewhere else.
-All three will matter more in the perception / real-hardware arc, where error
+These will matter more in the perception / real-hardware arc, where error
 budgets tighten.
-
-- **Jaw yaw belongs inside the IK solver, not after it.** `align_wrist` rotates
-  the wrist post-solve, then has to re-align after every subsequent solve because
-  DLS drifts the roll again. It only works because roll is decoupled when the
-  gripper points straight down — a geometric coincidence. It already caught up
-  with us: the repeated re-align calls in `plan_pick` are the patch patching
-  itself. Breaks outright if we ever allow tilted grasps. Fix: add a yaw row to
-  the DLS error vector.
 
 - **One IK tolerance serves two jobs, and the solver stops early.** `IK_POS_TOL`
   was loosened 5→15mm in week one to kill false declines — a feasibility fix
@@ -84,8 +76,8 @@ heights get computed per object from its perceived size and orientation (already
 available: `grasp_yaw` finds the up-axis and half-extents; later the camera
 estimates the same). Constraint to respect: hover is capped by the point-down
 kinematic ceiling (~0.09m), so tall objects force tilted grasps — which is also
-the scenario that breaks the `align_wrist` band-aid (see Architectural debt);
-these two should likely be fixed together. Prerequisite for testing object
+a scenario the solver's yaw term does not cover: it measures yaw about the
+vertical, assuming the gripper points straight down. Prerequisite for testing object
 variety.
 
 ## Randomize the bin position
