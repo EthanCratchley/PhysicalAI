@@ -24,7 +24,7 @@ task needs ("a pose exists near the target" ≠ "the grasp will hold"). Sweep th
 whole input space and *look at the map* — holes and gradients expose wrong models
 instantly. Measure the achieved state, never assume the commanded one.
 
-## 2. The robot's own judgment rules wrong — 5 instances
+## 2. The robot's own judgment rules wrong — 6 instances
 
 We wrote the decision rules; several encoded a wrong model of progress or risk.
 
@@ -35,6 +35,7 @@ We wrote the decision rules; several encoded a wrong model of progress or risk.
 | 3 | no pick-futility rule | identical failed pick repeated 4× in one episode |
 | 4 | flat try cap cut productive campaigns | gave_up "out of tries" with shrinking gaps |
 | 5 | single fixed touch height → false "untouchable" | 43/136 declines rescued at 3–5cm |
+| 6 | one hand-set ring meant both "reachable" and "comfortable" | gap 0.000 yet the pre-check still declines |
 
 **Detection heuristic:** every refusal and every stop rule must be auditable —
 either verify it empirically (force-execute, retry higher) or log enough

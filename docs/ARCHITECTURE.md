@@ -1,6 +1,6 @@
 # Architecture
 
-How the pieces fit. Five source files, one scene, one log folder.
+How the pieces fit. Six source files, one scene, one log folder.
 
 ## Files
 
@@ -9,6 +9,7 @@ pick_scene.xml   the world: SO-101 arm, block (4x4x6cm), bin, overhead camera
 config.py        every tunable number; code reads it, you edit it
 ik.py            inverse kinematics: solve / site_frame
 checks.py        judgment calls: pre_check, success_check, pose_collides
+reach.py         derives the reach numbers in config.py from the robot model
 pick_place.py    everything else: Sim wrapper, strategy, episode loop, main
 tests/           pure-function tests + kinematic regression tests
 logs/            one JSON per run: every try of every episode + config snapshot
@@ -16,7 +17,8 @@ docs/            this folder
 ```
 
 Dependency direction is one-way: `pick_place → checks → ik → config`. Nothing
-imports upward, and only `pick_place.py` touches the live simulation.
+imports upward, and only `pick_place.py` touches the live simulation. `reach.py`
+is an offline tool on top of `pick_place`; nothing imports it but its tests.
 
 ## One run
 
@@ -170,8 +172,8 @@ flowchart TD
     ok -- "no, every height failed" --> dec["genuinely untouchable → DECLINE"]
 ```
 
-The drag target (`nudge_target`): aim the block at radius `NUDGE_TARGET_R`
-along its own bearing, angle clamped to `NUDGE_ANGLE_CLAMP`, moving at most
+The drag target (`nudge_target`): aim the block at the middle radius of
+`COMFORT_R` along its own bearing, angle clamped to `COMFORT_ANGLE`, moving at most
 `NUDGE_DRAG_MAX` per nudge. Then the motion:
 
 ```

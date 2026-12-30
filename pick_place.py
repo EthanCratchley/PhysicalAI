@@ -90,10 +90,10 @@ def dist_to_graspable(p):
     fails at extreme angles even at a comfortable radius."""
     r = np.linalg.norm(p[:2])
     deg = np.degrees(np.arctan2(p[1], p[0]))
-    if cfg.REACH_MIN <= r <= cfg.REACH_MAX and cfg.NUDGE_ANGLE_CLAMP[0] <= deg <= cfg.NUDGE_ANGLE_CLAMP[1]:
+    if cfg.COMFORT_R[0] <= r <= cfg.COMFORT_R[1] and cfg.COMFORT_ANGLE[0] <= deg <= cfg.COMFORT_ANGLE[1]:
         return 0.0
-    a = np.radians(np.clip(deg, *cfg.NUDGE_ANGLE_CLAMP))
-    nearest = np.clip(r, cfg.REACH_MIN, cfg.REACH_MAX) * np.array([np.cos(a), np.sin(a)])
+    a = np.radians(np.clip(deg, *cfg.COMFORT_ANGLE))
+    nearest = np.clip(r, *cfg.COMFORT_R) * np.array([np.cos(a), np.sin(a)])
     return float(np.linalg.norm(p[:2] - nearest))
 
 
@@ -101,8 +101,8 @@ def nudge_target(p):
     """Where a nudge should drag the block: toward the middle of the
     comfortable workspace (radius and angle clamped), at most NUDGE_DRAG_MAX
     per nudge. Returns the drag endpoint for the gripper."""
-    a = np.radians(np.clip(np.degrees(np.arctan2(p[1], p[0])), *cfg.NUDGE_ANGLE_CLAMP))
-    v = cfg.NUDGE_TARGET_R * np.array([np.cos(a), np.sin(a)]) - p[:2]
+    a = np.radians(np.clip(np.degrees(np.arctan2(p[1], p[0])), *cfg.COMFORT_ANGLE))
+    v = np.mean(cfg.COMFORT_R) * np.array([np.cos(a), np.sin(a)]) - p[:2]
     d = np.linalg.norm(v)
     if d > cfg.NUDGE_DRAG_MAX:
         v *= cfg.NUDGE_DRAG_MAX / d
@@ -284,7 +284,7 @@ class Sim:
         self.model.geom_priority[self.block_geoms] = 0
 
 
-def plan_pick(sim, target, face_yaw=0.0):
+def plan_pick(sim, target, face_yaw=0.0, reach=None):
     """IK for the full pick sequence at a perceived position, plus the
     pre-check's verdict on it. face_yaw is the desired jaw-axis yaw (from
     grasp_yaw): grasp and hover are solved so the jaws close across the
@@ -300,7 +300,7 @@ def plan_pick(sim, target, face_yaw=0.0):
                      point_down=False, grasp_center=True)
     drop = ik.solve(sim.model, HOME, [bin_pos[0], bin_pos[1], cfg.DROP_Z],
                     point_down=False, grasp_center=True)
-    ok, verdict = checks.pre_check(sim.model, target, grasp, hover)
+    ok, verdict = checks.pre_check(sim.model, target, grasp, hover, reach)
     return hover, grasp, carry, drop, ok, verdict
 
 

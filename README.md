@@ -7,7 +7,7 @@ MuJoCo experiments with the SO-101 arm: joint control, inverse kinematics, and a
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install mujoco numpy
+pip install mujoco numpy pytest
 ```
 
 ### MuJoCo Menagerie
@@ -25,6 +25,7 @@ cp -r /tmp/menagerie/robotstudio_so101 menagerie/
 - `temp/move_joints.py` — basic joint control demo
 - `ik.py` — inverse kinematics for the arm
 - `pick_place.py` — pick-and-place task using `pick_scene.xml`
+- `reach.py` — derives the reach limits in `config.py` from the robot model (re-run after model changes)
 - `checks.py`, `config.py` — supporting checks and configuration
 
 ## Commands

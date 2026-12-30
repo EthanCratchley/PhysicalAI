@@ -78,3 +78,9 @@ Format: decision / why / when to revisit.
     there?" and "where should it go?" are different questions, so `IK_POS_TOL`
     answers only the first. Kept despite a flat score, because it returns 1cm of
     error budget that camera noise will need.
+
+19. **Reach numbers are derived offline and guarded by a test.** Sweeping takes
+    about half a minute, too slow for every startup, so `reach.py` prints values
+    for `config.py` and `tests/test_reach.py` fails if they stop matching the
+    model. Spawn bands stay hand-set: they define the benchmark, and moving them
+    would break comparison with old runs.

@@ -14,16 +14,16 @@ def polar(r, deg):
     return np.array([r * np.cos(a), r * np.sin(a), 0.031])
 
 
-def test_gap_zero_inside_annulus():
+def test_gap_zero_inside_comfort_region():
     assert dist_to_graspable(polar(0.2, 10)) == 0
 
 
 def test_gap_when_too_close():
-    assert np.isclose(dist_to_graspable(polar(0.05, 10)), cfg.REACH_MIN - 0.05)
+    assert np.isclose(dist_to_graspable(polar(0.05, 10)), cfg.COMFORT_R[0] - 0.05)
 
 
 def test_gap_when_too_far():
-    assert np.isclose(dist_to_graspable(polar(0.38, 10)), 0.38 - cfg.REACH_MAX)
+    assert np.isclose(dist_to_graspable(polar(0.38, 10)), 0.38 - cfg.COMFORT_R[1])
 
 
 def test_gap_positive_outside_angle_sector():
@@ -48,7 +48,7 @@ def test_nudge_target_always_reduces_gap():
 def test_nudge_target_moves_toward_comfortable_radius():
     p = polar(0.37, 10)
     t = nudge_target(p)
-    goal = polar(cfg.NUDGE_TARGET_R, 10)[:2]
+    goal = polar(np.mean(cfg.COMFORT_R), 10)[:2]
     assert np.linalg.norm(t[:2] - goal) < np.linalg.norm(p[:2] - goal)
     assert t[2] == cfg.NUDGE_Z
 
@@ -59,12 +59,12 @@ def test_nudge_target_caps_drag_length():
 
 
 def test_nudge_target_reaches_goal_when_close():
-    p = polar(cfg.NUDGE_TARGET_R - 0.02, 10)
-    assert np.allclose(nudge_target(p)[:2], polar(cfg.NUDGE_TARGET_R, 10)[:2])
+    p = polar(np.mean(cfg.COMFORT_R) - 0.02, 10)
+    assert np.allclose(nudge_target(p)[:2], polar(np.mean(cfg.COMFORT_R), 10)[:2])
 
 
 def test_nudge_target_sweeps_bad_angle_toward_clamp():
-    p = polar(cfg.NUDGE_TARGET_R, 100)  # radius fine, angle outside the clamp
+    p = polar(np.mean(cfg.COMFORT_R), 100)  # radius fine, angle outside the clamp
     assert not np.allclose(nudge_target(p)[:2], p[:2])
 
 

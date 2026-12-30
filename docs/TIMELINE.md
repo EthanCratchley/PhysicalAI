@@ -176,6 +176,15 @@ Plus, same phase:
   averaged 10.6mm. **Result:** 0.06mm, same planning time. Scores stayed flat
   (full 83.7%, feasible 94.1%): in sim the jaws were forgiving enough to hide
   it. Grip depth was re-swept (-6 to -15mm) and left at -12mm; no value stood out.
+- **Reach limits derived from the model.** `REACH_MIN/MAX` (12–30cm) was one
+  hand-set ring doing two jobs. `reach.py` plans a pick at every spot and yaw on
+  a grid and splits them: some pick works at 8–33cm, every yaw works only at
+  19–28cm between -20° and 50°. **Signal:** the map showed "comfortable" spots
+  where most block yaws fail, so nudges stopped too early. **Result:** the one
+  step that moved the score. On 10 seeds not used for tuning, whole refactor vs
+  the old code: blocks in the bin 53.8% → 57.2% (full), 93.4% → 96.0% (feasible).
+  The full *score* barely moved (84.7% → 85.1%) because declines count as wins,
+  and the robot now attempts blocks it used to decline.
 
 ## Score progression (full stress distribution, /100 unless noted)
 

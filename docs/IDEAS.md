@@ -2,23 +2,6 @@
 
 Deferred ideas with the evidence that motivated them. Pull one out when it's time.
 
-## Architectural debt
-
-Band-aids that were reasonable in the moment but patch around a cause instead of
-fixing it. The pattern to watch: each one already cost us once, quietly — a patch
-holds until conditions change, then resurfaces as a "new" bug somewhere else.
-These will matter more in the perception / real-hardware arc, where error
-budgets tighten.
-
-- **Reachability constants are hand-set when they could be derived.**
-  `REACH_MIN/MAX`, band edges, and `NUDGE_ANGLE_CLAMP` are magic numbers; the
-  clamp was hand-tightened to dodge the shoulder_pan limit after nudges aimed
-  blocks at it. We already computed the true reachable set once (the workspace
-  sweep) and didn't wire it in, and the crude annulus has already contradicted
-  the accurate checks once (the wrong_decline era). Fix: precompute the
-  reachable region from the model (IK + collision sweep) at startup and derive
-  these numbers from it, so a model change can't silently rot them.
-
 ## Risk-graded pick decision
 The pre-check is binary (possible / not possible), but approved picks near the reach
 boundaries fail far more often than central ones (last 100-run: ~83% success in `mid`,

@@ -29,7 +29,7 @@ def pose_collides(model, arm_qpos):
     return False
 
 
-def pre_check(model, target_pos, grasp_ik, hover_ik):
+def pre_check(model, target_pos, grasp_ik, hover_ik, reach=None):
     """Decide whether the grasp should be attempted. Returns (ok, reason).
 
     Four ways a target can be bad:
@@ -40,12 +40,15 @@ def pre_check(model, target_pos, grasp_ik, hover_ik):
        robot's own body, so the arm can't actually occupy it.
     4. Too close to joint limits: a solution exists, but some joint would sit
        within JOINT_LIMIT_MARGIN of its hard stop, leaving no room to correct.
+
+    reach overrides the (min, max) radius; reach.py uses it to derive them.
     """
     r = np.linalg.norm(target_pos[:2])
-    if r > cfg.REACH_MAX:
-        return False, f"target {r:.3f}m from base, beyond reach ({cfg.REACH_MAX}m)"
-    if r < cfg.REACH_MIN:
-        return False, f"target {r:.3f}m from base, inside min reach ({cfg.REACH_MIN}m)"
+    near, far = reach or (cfg.REACH_MIN, cfg.REACH_MAX)
+    if r > far:
+        return False, f"target {r:.3f}m from base, beyond reach ({far}m)"
+    if r < near:
+        return False, f"target {r:.3f}m from base, inside min reach ({near}m)"
 
     for name, res in [("grasp", grasp_ik), ("hover", hover_ik)]:
         if not res.converged:

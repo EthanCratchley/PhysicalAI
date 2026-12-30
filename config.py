@@ -39,18 +39,18 @@ MAX_TRIES = 4                 # try budget per block; a productive nudge refunds
 MAX_TRIES_HARD = 8            # absolute ceiling however much progress is being made
 TOUCH_TOL = 0.04              # block counts as touchable if best-effort IK gets within this (m)
 NUDGE_MIN_PROGRESS = 0.005    # a nudge must shrink the gap to graspable by this much to earn another (m)
-NUDGE_TARGET_R = 0.21         # drag blocks toward this radius: middle of the comfortable workspace (m)
-NUDGE_ANGLE_CLAMP = (-35.0, 45.0)  # and into this angular sector (deg); narrower than the spawn
-                                   # sector so nudge targets stay clear of the shoulder_pan limit
 PICK_MIN_MOVE = 0.005         # a failed pick earns a retry only if it moved the block this much (m)
 NUDGE_DRAG_MAX = 0.10         # longest drag per nudge (m)
 NUDGE_Z = 0.02                # preferred gripper height while touching/dragging (m)
 NUDGE_TOUCH_HEIGHTS = (0.02, 0.03, 0.04, 0.05)  # tried lowest-first: a third of "untouchable"
                               # declines were artifacts of only ever trying the lowest
 
-# --- pre-check: reach limits ---
-REACH_MIN = 0.12              # targets closer than this are inside the robot's own footprint
-REACH_MAX = 0.30              # targets farther than this are beyond the arm
+# --- reach: derived from the robot model by reach.py, don't hand-tune ---
+# Re-run it after changing the robot, the scene, or the grasp geometry.
+REACH_MIN = 0.08              # closer than this no pick works, whatever the block's angle or yaw (m)
+REACH_MAX = 0.33              # farther than this, likewise (m)
+COMFORT_R = (0.19, 0.28)      # in this radius band (m) and angular sector (deg) every block yaw is
+COMFORT_ANGLE = (-20.0, 50.0) # pickable; nudges drag blocks toward the middle of it
 
 # --- inverse kinematics (damped least squares) ---
 IK_POS_TOL = 0.015            # accept solution when gripper is within this of target (m)

@@ -72,8 +72,10 @@ One line each; read `ARCHITECTURE.md` for how they connect.
 
 ## Config values you'll actually tune (config.py)
 
-- `REACH_MIN / REACH_MAX` (0.12 / 0.30) — pre-check's reach annulus. Evidence
-  says MAX is conservative; widening it trades declines for attempts.
+- `REACH_MIN / REACH_MAX` (0.08 / 0.33) — outside this ring no pick works, so the
+  pre-check declines without further thought. Derived by `reach.py`.
+- `COMFORT_R / COMFORT_ANGLE` — the sector where every block yaw is pickable.
+  Nudges aim for it and the gap metric measures distance to it. Also derived.
 - `IK_POS_TOL` (0.015) — how far off an IK solution may be and still be accepted.
   Only decides feasibility: accepted solves are then polished.
 - `IK_POLISH_STOP / IK_POLISH_MIN_GAIN` (0.0001 / 0.01) — when polishing ends:
@@ -90,8 +92,6 @@ One line each; read `ARCHITECTURE.md` for how they connect.
 - `MAX_TRIES / MAX_TRIES_HARD` (4 / 8) — try budget; productive nudges refund.
 - `NUDGE_MIN_PROGRESS` (0.005) — how much a nudge must shrink the gap to earn
   another.
-- `NUDGE_TARGET_R / NUDGE_ANGLE_CLAMP` — where nudges drag blocks toward; the
-  clamp stays clear of the shoulder_pan limit.
 - `NUDGE_TOUCH_HEIGHTS` (0.02–0.05) — candidate touch heights, lowest first.
 - `TOUCH_TOL` (0.04) — how close best-effort IK must get for a block to count
   as touchable.
